@@ -1,0 +1,29 @@
+"""
+react,思考+行动
+
+1.思考，llm
+2.行动，执行层
+3.观测，外部世界反馈
+4.把上面三个组装追加到上下文
+5.终止判断，判断信息是否在足够，设置最大轮次
+"""
+"""
+for step in range(1,max_steps+1):
+    message=await chat_completion(http,conversation,tools=tool_schmas)
+    tool_calls=message.get("tool_calls") or []
+    if not tool_calls:
+        return {"answer": message.get("content") or "", "steps": step, "trace": trace}
+
+    conversation.append({"role": "assistant", "content": message.get("content"),
+                         "tool_calls": tool_calls})
+    for call in tool_calls:
+        name = call["function"]["name"]
+        arguments = json.loads(call["function"]["arguments"] or "{}")
+        try:
+            result = execute_tool(name, arguments, rag_service)
+        except Exception as exc:
+            result = {"error": f"{type(exc).__name__}: {exc}"}   # 回填，不中断
+        trace.append({"step": step, "tool": name, "arguments": arguments, "result": result})
+        conversation.append({"role": "tool", "tool_call_id": call["id"],
+                             "content": json.dumps(result, ensure_ascii=False)})
+"""

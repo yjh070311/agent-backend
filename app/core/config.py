@@ -19,10 +19,14 @@ class Settings(BaseSettings):
     llm_model: str = "deepseek-chat"
     llm_timeout_seconds: float = 90.0
     jwt_secret: str = "dev-only-secret-change-me"
+    vector_backend: str = "memory"   # memory | chroma
+    chroma_path: str = "data/chroma"
+    query_rewrite: bool = True
 
 @lru_cache
 def get_settings() ->  Settings:
     """自动缓存输入参数和结果"""
     return Settings()
+
 
 

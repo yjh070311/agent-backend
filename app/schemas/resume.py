@@ -54,3 +54,10 @@ class ParseTextRequest(BaseModel):
         max_length=20000,
         description="简历原文，至少 10 个字符",
     )
+
+class ResumeUploadResult(BaseModel):
+    """上传 + 解析的结果。"""
+
+    filename: str
+    char_count: int
+    profile: ResumeProfile

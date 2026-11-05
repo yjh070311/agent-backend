@@ -1,0 +1,57 @@
+"""
+langgraph本质上是将有向图作为agent工作流的编排引擎
+支持agent--tools--agent，复杂状态机
+适用于多轮对话，复杂agent
+
+节点按链式连接或条件分支
+
+graph:定义agent完整逻辑结构：节点+条件边+编译
+
+state：共享数据结构，每个节点可以读取和更新state
+"""
+
+#state
+from typing import TypedDict,Annotated
+from langgraph.graph import add_messages,StateGraph,START,END
+
+class MyState(TypedDict):
+    messages:Annotated[list,add_messages] #消息列表
+    user_name:str
+    step_count:int 
+
+#nodes:处理state的函数
+def my_node(state:MyState) -> dict:
+    messages=state["messages"]
+
+    #执行操作
+    result="执行操作"
+
+    return {messages:[{"role":"ai","content":result}]}
+
+#构建图
+builder=StateGraph(MyState)
+
+#添加节点
+builder.add_node("process",my_node)
+
+#添加边
+builder.add_edge(START,"process")
+builder.add_edge("process",END)
+
+#编译图
+graph=builder.compile()
+
+#运行
+result=graph.invoke({
+    "message":["1","2"],
+    "user_name":"shit",
+    "step_count":1,
+},config={"recursion_limit":10})
+
+
+
+"""
+TypeDict:轻量状态管理
+定义类型
+recursion_limit配置递归限制
+"""

@@ -1,0 +1,58 @@
+"""
+把rag拆成可度量子问题
+
+
+分成检索问题和生成问题
+
+top-k：检索其从索引跳出最相关的k个chunk返回llm
+
+检索：给定query，返回top-k chunk（文本块）列表（recall@k，mrr）
+生成：基于chunk生成回答
+
+评测集样本：
+query：问题
+gold_evidence:正确证据
+gold_answer：参考答案
+
+gold_evidence标注：
+1.chunk及标注：直接哪些chunk支持
+2.段落标注：pdf，先保住段落
+3.文档级
+
+检索指标
+
+1.recall@k
+对每个query，如果top-k检索出现一个gold_evidence，则记为命中
+最后对所有query求平均
+
+
+2.mrr
+看第一个正确chunk在检索列表中的排名，得分为1/rank
+最后对所有query求平均
+
+二者最小实现
+"""
+import math
+from typing import List,Dict,Set
+
+def recall_at_k(retrieved:List[str],gold:Set[str],k:int) -> float:
+
+    #是否在top-k中命中任意gold_evidence
+    topk=retrieved[:k]
+    return 1.0 if any(x in gold for x in topk) else 0.0
+
+def mrr_at_k(retrieved:List[str],gold:Set[str],k:int) -> float:
+    
+    #topk 内第一个gold的排名
+    topk = retrieved[:k]
+    for i,x in enumerate(topk,start=1):
+        if x in gold:
+            return 1.0/i
+
+    return 0.0
+
+"""
+recall高，mr低说明找得到但不在前
+recall低，说明检索出问题了，因为recall是有就高，这时候应该换embedding，改query
+"""    
+

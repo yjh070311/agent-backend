@@ -1,0 +1,54 @@
+"""
+tool_schema只描述工具叫什么，参数是什么
+
+1.工具标识
+    名称
+    版本
+    描述
+
+2.输入规范
+
+3.输出规范
+
+4.执行配置
+    超时设置
+    重试策略
+    资源需求
+
+最小化接口：保持接口简介，保留必要参数和配置
+向后兼容：新增参数应作为可选参数引入
+类型安全
+"""
+
+TOOL_SCHEMAS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "search_questions",
+            "description": "按关键词检索面试题库，返回题干与相似度",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string"},
+                    "top_k": {"type": "integer", "minimum": 1, "maximum": 5},
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "match_skills",
+            "description": "对比简历技能与岗位要求，返回匹配分与缺失项",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "resume_skills": {"type": "array", "items": {"type": "string"}},
+                    "job_skills": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["resume_skills", "job_skills"],
+            },
+        },
+    },
+]

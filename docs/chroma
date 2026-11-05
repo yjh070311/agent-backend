@@ -1,0 +1,27 @@
+"""
+chroma向量数据库：
+将问题embedding转化为向量，在数据库查找最匹配的相关知识
+组成上下文输入给大模型，降低成本，避免tokens限制
+"""
+
+import chromadb
+
+#创建数据库
+chroma_client=chromadb.Client()
+collection=chroma_client.create_collection(name="my_collection")
+
+#向数据库提交两个文档
+collection.add(
+    documents=["This is a document about engineer", "This is a document about steak"],
+    metadatas=[{"source": "doc1"}, {"source": "doc2"}],
+    ids=["id1", "id2"]
+)
+
+#对数据库进行query
+results=collection.query
+
+#持久化存储
+"""
+client=chromadb.PersistentClient(path="/User/yjh/xxx)
+"""
+

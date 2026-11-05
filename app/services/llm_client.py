@@ -96,6 +96,62 @@ def get_llm_http(request: Request) -> httpx2.AsyncClient:
     return request.app.state.llm_http
 
 
+async def chat_completion(
+    http: httpx2.AsyncClient,
+    messages: list[dict],
+    *,
+    tools: list[dict] | None = None,
+    temperature: float = 0.2,
+    max_tokens: int = 1024,
+) -> dict:
+    """返回完整的 assistant message（含 tool_calls），供 Agent 循环使用。"""
+    settings = get_settings()
+    if not settings.llm_api_key:
+        raise BusinessException(
+            code=50002,
+            message="未配置 LLM_API_KEY，请在 .env 里填写",
+            status_code=500,
+        )
+
+    payload: dict = {
+        "model": settings.llm_model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = "auto"
+
+    try:
+        response = await http.post(
+            "/v1/chat/completions",
+            headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+            json=payload,
+        )
+    except httpx2.TimeoutException as exc:
+        raise LLMTimeoutError() from exc
+    except httpx2.RequestError as exc:
+        raise LLMServiceError(f"LLM 网络请求失败：{exc}") from exc
+
+    if response.status_code == 401:
+        raise BusinessException(code=50003, message="LLM 凭证无效", status_code=502)
+    if response.status_code == 429:
+        raise BusinessException(code=42901, message="LLM 限流，请稍后重试", status_code=429)
+    if response.status_code >= 400:
+        raise LLMServiceError(f"LLM 返回 {response.status_code}: {response.text[:200]}")
+
+    try:
+        body = response.json()
+        message = body["choices"][0]["message"]
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise LLMServiceError("LLM 响应结构不符合预期") from exc
+
+    if not isinstance(message, dict):
+        raise LLMServiceError("assistant message 不是对象")
+    return message
+
+
 async def chat_stream(
     http: httpx2.AsyncClient,
     messages: list[dict[str, str]],

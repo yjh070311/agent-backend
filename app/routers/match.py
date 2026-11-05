@@ -22,3 +22,36 @@ async def match_skills(
     """
     result = skill_match(payload.resume_skills, payload.job_skills)
     return ApiResponse.success(data=SkillMatchResult(**result))
+
+
+import httpx2
+
+from app.schemas.job import MatchAnalyzeRequest, MatchAnalyzeResult, QuestionHit
+from app.services.job_parser import parse_job_text
+from app.services.llm_client import get_llm_http
+from app.services.matching import analyze_match
+from app.services.rag_runtime import get_rag_service
+
+_rag_service = get_rag_service()
+
+
+@router.post("/analyze", response_model=ApiResponse[MatchAnalyzeResult])
+async def analyze(
+    payload: MatchAnalyzeRequest,
+    http: httpx2.AsyncClient = Depends(get_llm_http),
+    user: User = Depends(get_current_user),
+) -> ApiResponse[MatchAnalyzeResult]:
+    """JD 文本 → 结构化要求 → 技能打分 → 按缺失技能推荐题目。"""
+    job = await parse_job_text(http, payload.job_text)
+    summary = analyze_match(
+        payload.resume_skills, job, _rag_service, top_questions=payload.top_questions
+    )
+    return ApiResponse.success(
+        data=MatchAnalyzeResult(
+            job=job,
+            score=summary["score"],
+            matched=summary["matched"],
+            missing=summary["missing"],
+            questions=[QuestionHit(**item) for item in summary["questions"]],
+        )
+    )
