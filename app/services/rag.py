@@ -57,6 +57,6 @@ def build_rag_service(settings: Settings) -> RagService:
         retriever = ChromaRetriever(path=settings.chroma_path)
         if retriever.count() == 0:
             retriever.add_many(build_documents(embedder))
-    return RagService(build_retriever(embedder), embedder, rewriter)
+        return RagService(retriever, embedder, rewriter)
 
     return RagService(build_retriever(embedder), embedder, rewriter)

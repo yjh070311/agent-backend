@@ -11,6 +11,7 @@ from app.core.lifespan import lifespan
 from app.core.logging_config import setup_logging
 from app.core.middleware import register_middleware
 from app.routers import (
+    agent,
     auth,
     chat,
     conversations,
@@ -47,6 +48,7 @@ for router in (
     match.router,
     rag.router,
     interview.router,
+    agent.router,
 ):
     app.include_router(router)
 
