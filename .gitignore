@@ -1,13 +1,11 @@
 __pycache__/
 *.py[cod]
-data/*.db
 .env
 
-  # Python 虚拟环境
+# Python 虚拟环境
 .venv/
 venv/
 
-data/uploads/
-
+# 测试与本地运行数据
 .pytest_cache/
 data/

@@ -2,7 +2,6 @@
 
 from typing import Any, Protocol
 
-from app.services.embedding import Embedder
 from app.services.retrieval import Document
 
 

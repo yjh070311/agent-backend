@@ -9,7 +9,6 @@ import pytest
 from app.core.config import get_settings
 from app.services.llm_client import LLMServiceError, LLMTimeoutError, chat_once
 from app.utils.errors import BusinessException
-from asyncio import run
 
 @pytest.fixture(autouse=True)
 def fake_settings(monkeypatch):

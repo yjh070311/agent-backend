@@ -4,7 +4,6 @@ tool schema 描述「模型能调用什么」；实现负责「真正执行」�
 两者分开，模型才能在不改代码的情况下组合工具。
 """
 
-import json
 from typing import Any
 
 from app.services.similarity import skill_match

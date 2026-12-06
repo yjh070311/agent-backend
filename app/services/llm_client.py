@@ -11,17 +11,17 @@ from app.utils.errors import BusinessException
 
 
 class LLMServiceError(BusinessException):
-    """上游 LLM 服务出错（502），和「我们自己的代码出错（500）」区分开。"""
+    """上游 LLM 服务出错（默认 502），和「我们自己的代码出错（500）」区分开。"""
 
-    def __init__(self, message: str, code: int = 50201) -> None:
-        super().__init__(code=code, message=message, status_code=502)
+    def __init__(self, message: str, code: int = 50201, status_code: int = 502) -> None:
+        super().__init__(code=code, message=message, status_code=status_code)
 
 
 class LLMTimeoutError(LLMServiceError):
     """LLM 超时（504）。"""
 
     def __init__(self, message: str = "LLM 响应超时") -> None:
-        super().__init__(message, code=50401)
+        super().__init__(message, code=50401, status_code=504)
 
 
 def _usage_from(body: dict[str, Any]) -> dict[str, int]:

@@ -1,17 +1,17 @@
 """RAG 检索服务：文本进、带引用的命中出。"""
 
-from app.services.embedding import Embedder
-from app.services.retrieval import InMemoryRetriever
-
 from app.core.config import Settings
-from app.services.embedding import HashingEmbedder
+from app.services.embedding import Embedder, HashingEmbedder
 from app.services.knowledge_base import build_documents, build_retriever
 from app.services.query_rewrite import QueryRewriter
+from app.services.retrieval import InMemoryRetriever
+from app.services.vector_store import Retriever
+
 
 class RagService:
     def __init__(
         self,
-        retriever: InMemoryRetriever,
+        retriever: InMemoryRetriever | Retriever,
         embedder: Embedder,
         rewriter: QueryRewriter | None = None,
     ) -> None:

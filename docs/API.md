@@ -70,7 +70,7 @@ Authorization: Bearer <access_token>
 | `50003` | `502` | 上游 LLM API Key 无效（上游返回 401） |
 | `50004` | `502` | Agent 循环超过最大步数仍未产出最终答案 |
 | `50201` | `502` | 上游 LLM 返回 4xx/5xx、网络故障或响应结构异常 |
-| `50401` | `502` | 上游 LLM 请求超时（`LLMTimeoutError`） |
+| `50401` | `504` | 上游 LLM 请求超时（`LLMTimeoutError`） |
 
 ---
 
@@ -88,7 +88,7 @@ Authorization: Bearer <access_token>
 | 会话 | `GET` | `/conversation/{conversation_id}` | 是 | 会话详情（越权 404） |
 | 会话 | `PATCH` | `/conversation/{conversation_id}` | 是 | 局部更新会话标题 |
 | 会话 | `DELETE` | `/conversation/{conversation_id}` | 是 | 删除会话并级联删除消息（返回 `204`） |
-| 消息 | `GET` | `/conversation/{conversation_id}/messages` | 否 | 会话内消息升序分页查询 |
+| 消息 | `GET` | `/conversation/{conversation_id}/messages` | 是 | 当前用户会话内消息升序分页查询（越权 404） |
 | LLM | `POST` | `/llm/ping` | 是 | 上游 LLM 连通性测试 |
 | LLM | `POST` | `/llm/stream` | 是 | SSE 流式对话输出 |
 | 简历 | `POST` | `/resume/parse` | 是 | 纯文本简历解析为结构化画像 |
@@ -212,9 +212,9 @@ Authorization: Bearer <access_token>
 - **响应 `204`**：无响应体；通过 SQLite `ON DELETE CASCADE` 级联删除该会话下的所有 `messages`。
 
 #### `GET /conversation/{conversation_id}/messages`
-- **认证**：否
+- **认证**：是
 - **查询参数**：`limit`（默认 `20`，`1..100`）、`offset`（默认 `0`，`>=0`）
-- **响应 `200`**：`ApiResponse[PaginatedData[MessageOut]]`，按 `created_at` 升序返回消息。
+- **响应 `200`**：`ApiResponse[PaginatedData[MessageOut]]`，按 `created_at` 升序返回当前用户会话的消息；会话不存在或越权返回 `404`（`code: 40402`）。
 
 ---
 

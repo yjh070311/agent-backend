@@ -1,22 +1,19 @@
-"""LLM诊断路由"""
-
-import httpx2
-from fastapi import APIRouter,Depends
-
-from app.models import User
-from app.schemas.llm import PingRequest, PingResponse
-from app.services.llm_client import chat_once, get_llm_http
-from app.utils.deps import get_current_user
-from app.utils.response import ApiResponse
+"""LLM 诊断与流式路由。"""
 
 import json
 
+import httpx2
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 
-from app.services.llm_client import chat_stream
+from app.models import User
+from app.schemas.llm import PingRequest, PingResponse
+from app.services.llm_client import chat_once, chat_stream, get_llm_http
+from app.utils.deps import get_current_user
 from app.utils.errors import BusinessException
+from app.utils.response import ApiResponse
 
-router=APIRouter(prefix="/llm",tags=["LLM"])
+router = APIRouter(prefix="/llm", tags=["LLM"])
 
 
 @router.post("/ping",response_model=ApiResponse[PingResponse])

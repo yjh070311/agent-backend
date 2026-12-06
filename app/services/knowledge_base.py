@@ -51,21 +51,6 @@ QUESTION_DETAILS: dict[str, dict] = {
 }
 
 
-def build_retriever(embedder: Embedder) -> InMemoryRetriever:
-    """把题库灌进内存检索器。"""
-    retriever = InMemoryRetriever()
-    vectors = embedder.embed([item["text"] for item in QUESTIONS])
-    for item, vector in zip(QUESTIONS, vectors):
-        retriever.add(
-            Document(
-                id=item["id"],
-                text=item["text"],
-                vector=vector,
-                metadata={"skill": item["skill"]},
-            )
-        )
-    return retriever
-
 def build_documents(embedder: Embedder) -> list[Document]:
     """把题库变成带向量的 Document 列表（内存和 Chroma 共用）。"""
     vectors = embedder.embed([item["text"] for item in QUESTIONS])

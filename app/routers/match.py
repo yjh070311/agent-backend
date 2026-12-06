@@ -1,14 +1,21 @@
-"""岗位匹配路由（v0：技能集合打分）。"""
+"""岗位匹配路由：技能集合打分 + JD 解析分析。"""
 
+import httpx2
 from fastapi import APIRouter, Depends
 
 from app.models import User
+from app.schemas.job import MatchAnalyzeRequest, MatchAnalyzeResult, QuestionHit
 from app.schemas.match import SkillMatchRequest, SkillMatchResult
+from app.services.job_parser import parse_job_text
+from app.services.llm_client import get_llm_http
+from app.services.matching import analyze_match
+from app.services.rag_runtime import get_rag_service
 from app.services.similarity import skill_match
 from app.utils.deps import get_current_user
 from app.utils.response import ApiResponse
 
 router = APIRouter(prefix="/match", tags=["岗位匹配"])
+_rag_service = get_rag_service()
 
 
 @router.post("/skills", response_model=ApiResponse[SkillMatchResult])
@@ -22,17 +29,6 @@ async def match_skills(
     """
     result = skill_match(payload.resume_skills, payload.job_skills)
     return ApiResponse.success(data=SkillMatchResult(**result))
-
-
-import httpx2
-
-from app.schemas.job import MatchAnalyzeRequest, MatchAnalyzeResult, QuestionHit
-from app.services.job_parser import parse_job_text
-from app.services.llm_client import get_llm_http
-from app.services.matching import analyze_match
-from app.services.rag_runtime import get_rag_service
-
-_rag_service = get_rag_service()
 
 
 @router.post("/analyze", response_model=ApiResponse[MatchAnalyzeResult])

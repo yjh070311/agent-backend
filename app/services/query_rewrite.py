@@ -28,23 +28,3 @@ class QueryRewriter:
         if not added:
             return query
         return query + " " + " ".join(added)
-
-
-    JD_PARSE_PROMPT = """你是岗位 JD 解析器。请把用户提供的 JD 原文解析成结构化 JSON。
-
-只输出 JSON，不要 Markdown 代码块，不要解释文字。结构如下：
-
-{
-  "title": "岗位名",
-  "seniority": "实习/校招/社招",
-  "required_skills": ["必备技能"],
-  "bonus_skills": ["加分技能"],
-  "responsibilities": ["职责1"]
-}
-
-规则：
-- 原文没有的信息填空字符串或空数组，不要编造。
-- required_skills 只放「明确要求」的技术名词；「熟悉/了解/掌握」都算要求。
-- bonus_skills 只放「优先/加分/熟悉者优先」这类。
-- responsibilities 用短句，不要照抄整段。
-"""

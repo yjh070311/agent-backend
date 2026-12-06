@@ -85,10 +85,18 @@ def test_conversation_cross_user_patch_and_delete_return_404(
     assert del_resp.json()["code"] == 40402
 
 
-def test_messages_list_pagination_and_validation(client, auth_headers):
+def test_messages_list_pagination_and_validation(client, auth_headers, second_user_headers):
     conv_id = client.post(
         "/conversation", json={"title": "消息测试"}, headers=auth_headers
     ).json()["data"]["id"]
+
+    # 未登录 -> 401
+    assert client.get(f"/conversation/{conv_id}/messages").status_code == 401
+
+    # 跨用户越权访问他人会话消息 -> 404 (40402)
+    cross_resp = client.get(f"/conversation/{conv_id}/messages", headers=second_user_headers)
+    assert cross_resp.status_code == 404
+    assert cross_resp.json()["code"] == 40402
 
     # 直接写入 3 条消息到测试数据库
     db_gen = app.dependency_overrides[get_db]()
@@ -105,7 +113,7 @@ def test_messages_list_pagination_and_validation(client, auth_headers):
     finally:
         db_gen.close()
 
-    resp = client.get(f"/conversation/{conv_id}/messages?limit=2&offset=1")
+    resp = client.get(f"/conversation/{conv_id}/messages?limit=2&offset=1", headers=auth_headers)
     assert resp.status_code == 200
     data = resp.json()["data"]
     assert data["total"] == 3
@@ -113,16 +121,24 @@ def test_messages_list_pagination_and_validation(client, auth_headers):
     assert data["offset"] == 1
     assert [item["content"] for item in data["items"]] == ["第二条", "第三条"]
 
-    # 空会话返回空列表
-    empty_resp = client.get("/conversation/99999/messages")
-    assert empty_resp.status_code == 200
-    assert empty_resp.json()["data"]["items"] == []
-    assert empty_resp.json()["data"]["total"] == 0
+    # 不存在的会话返回 404
+    missing_resp = client.get("/conversation/99999/messages", headers=auth_headers)
+    assert missing_resp.status_code == 404
+    assert missing_resp.json()["code"] == 40402
 
     # 分页参数越界返回 422
-    assert client.get(f"/conversation/{conv_id}/messages?limit=0").status_code == 422
-    assert client.get(f"/conversation/{conv_id}/messages?limit=101").status_code == 422
-    assert client.get(f"/conversation/{conv_id}/messages?offset=-1").status_code == 422
+    assert (
+        client.get(f"/conversation/{conv_id}/messages?limit=0", headers=auth_headers).status_code
+        == 422
+    )
+    assert (
+        client.get(f"/conversation/{conv_id}/messages?limit=101", headers=auth_headers).status_code
+        == 422
+    )
+    assert (
+        client.get(f"/conversation/{conv_id}/messages?offset=-1", headers=auth_headers).status_code
+        == 422
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -148,6 +164,15 @@ def test_llm_ping_success_and_error_mapping(client, auth_headers):
     resp_429 = client.post("/llm/ping", json={"prompt": "ping"}, headers=auth_headers)
     assert resp_429.status_code == 429
     assert resp_429.json()["code"] == 42901
+
+    # 上游超时 -> HTTP 504 / code 50401
+    def timeout_handler(req: httpx2.Request):
+        raise httpx2.ReadTimeout("timeout", request=req)
+
+    _override_llm(timeout_handler)
+    resp_504 = client.post("/llm/ping", json={"prompt": "ping"}, headers=auth_headers)
+    assert resp_504.status_code == 504
+    assert resp_504.json()["code"] == 50401
 
     # 参数校验失败（空 prompt / 多余字段）
     assert client.post("/llm/ping", json={"prompt": ""}, headers=auth_headers).status_code == 422

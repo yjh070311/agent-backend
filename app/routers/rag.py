@@ -2,20 +2,17 @@
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.config import get_settings
 from app.models import User
 from app.schemas.evaluation import EvaluationResult
 from app.schemas.rag import RagHit, RagSearchRequest, RagSearchResult
 from app.services.evaluation import evaluate
-from app.services.rag import build_rag_service
+from app.services.rag_runtime import get_rag_service
 from app.utils.deps import get_current_user
 from app.utils.response import ApiResponse
 
 router = APIRouter(prefix="/rag", tags=["RAG"])
 
 # 只建一次：默认 memory；.env 里 VECTOR_BACKEND=chroma 时走 Chroma
-from app.services.rag_runtime import get_rag_service
-
 _rag_service = get_rag_service()
 
 

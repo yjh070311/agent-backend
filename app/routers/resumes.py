@@ -1,16 +1,24 @@
-"""简历接口"""
+"""简历接口：纯文本解析 + PDF 上传解析。"""
+
+import uuid
+from pathlib import Path
 
 import httpx2
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, UploadFile
 
 from app.models import User
-from app.schemas.resume import ParseTextRequest, ResumeProfile
+from app.schemas.resume import ParseTextRequest, ResumeProfile, ResumeUploadResult
 from app.services.llm_client import get_llm_http
+from app.services.pdf_reader import extract_text
 from app.services.resume_parser import parse_resume_text
 from app.utils.deps import get_current_user
+from app.utils.errors import BusinessException
 from app.utils.response import ApiResponse
 
 router = APIRouter(prefix="/resume", tags=["简历"])
+
+MAX_PDF_BYTES = 5 * 1024 * 1024
+UPLOAD_DIR = Path("data/uploads")
 
 
 @router.post("/parse", response_model=ApiResponse[ResumeProfile])
@@ -19,26 +27,9 @@ async def parse_resume(
     http: httpx2.AsyncClient = Depends(get_llm_http),
     user: User = Depends(get_current_user),
 ) -> ApiResponse[ResumeProfile]:
-    """把简历纯文本解析成结构化画像。
-
-    v1 先只收文本：把「解析质量」这件事单独验证清楚，
-    PDF/Word 上传放到下一步，避免一开始就被文件格式淹没。
-    """
+    """把简历纯文本解析成结构化画像。"""
     profile = await parse_resume_text(http, payload.text)
     return ApiResponse.success(data=profile)
-
-
-import uuid
-from pathlib import Path
-
-from fastapi import File, UploadFile
-
-from app.schemas.resume import ResumeUploadResult
-from app.services.pdf_reader import extract_text
-from app.utils.errors import BusinessException
-
-MAX_PDF_BYTES = 5 * 1024 * 1024
-UPLOAD_DIR = Path("data/uploads")
 
 
 @router.post("/upload", response_model=ApiResponse[ResumeUploadResult])

@@ -5,15 +5,12 @@ import hmac
 import os 
 from datetime import datetime,timedelta,timezone
 
-from dotenv import load_dotenv
+from app.core.config import get_settings
+from app.utils.errors import BusinessException, UnauthorizedException
 
-from app.utils.errors import BusinessException,UnauthorizedException
-
-load_dotenv()
-
-JWT_ALGORITHM="HS256"
-JWT_SECRET=os.getenv("JWT_SECRET","dev-only-change-me")
-ACCESS_TOKEN_EXPIRE_MINUTES=120
+JWT_ALGORITHM = "HS256"
+JWT_SECRET = get_settings().jwt_secret
+ACCESS_TOKEN_EXPIRE_MINUTES = 120
 
 def hash_password(password:str,iterations:int=200_000)->str:
 
